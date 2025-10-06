@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini E-Learning Prototype</title>
+    <style>
+        /* --- CSS for Styling --- */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f7f6;
+        }
+
+        header {
+            text-align: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #3498db;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #2c3e50;
+        }
+
+        .course-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .course-card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            width: 300px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .course-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .course-card h3 {
+            color: #3498db;
+            margin-top: 0;
+        }
+
+        .course-card p {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        /* Completed state styling */
+        .completed {
+            border: 3px solid #27ae60; /* Green border for completed courses */
+            opacity: 0.7;
+            position: relative;
+        }
+
+        .completed::after {
+            content: "✅ COMPLETED";
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background-color: #27ae60;
+            color: white;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 0.7em;
+            font-weight: bold;
+        }
+
+        /* --- Modal/Course Details Styling --- */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4); /* Black w/ opacity */
+            padding-top: 60px;
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto; /* 5% from the top and centered */
+            padding: 30px;
+            border: 1px solid #888;
+            width: 80%; /* Could be more or less, depending on screen size */
+            max-width: 700px;
+            border-radius: 10px;
+            position: relative;
+        }
+
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close-btn:hover,
+        .close-btn:focus {
+            color: #000;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .complete-button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.2s;
+        }
+
+        .complete-button:hover {
+            background-color: #2980b9;
+        }
+
+        .complete-button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎓 My Learning Hub</h1>
+        <p>Welcome, <span id="username-display">Learner</span>! Start a new course today.</p>
+    </header>
+
+    <div class="course-list" id="course-container">
+        </div>
+
+    <div id="course-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2 id="modal-title">Course Title</h2>
+            <p><strong>Status:</strong> <span id="modal-status">Pending</span></p>
+            <p id="modal-description">This is the detailed description of the course content and learning objectives.</p>
+            <h3>Syllabus</h3>
+            <ul id="modal-syllabus">
+                <li>Module 1: Introduction</li>
+                <li>Module 2: Core Concepts</li>
+                <li>Module 3: Project Application</li>
+            </ul>
+            <button class="complete-button" id="mark-complete-btn">Mark as Completed</button>
+        </div>
+    </div>
+
+    <script>
+        // --- JAVASCRIPT for Functionality ---
+
+        // 1. Data Structure for Courses
+        const courses = [
+            {
+                id: 'js-101',
+                title: 'JavaScript Fundamentals',
+                shortDescription: 'Master the basics of JS, variables, functions, and control flow.',
+                longDescription: 'A deep dive into JavaScript, the language of the web. Learn data types, the DOM, and event handling to build interactive web pages.',
+                syllabus: ['Variables & Data Types', 'Functions & Scope', 'DOM Manipulation', 'Asynchronous JS (Intro)'],
+                isCompleted: false
+            },
+            {
+                id: 'css-303',
+                title: 'Advanced CSS & Layouts',
+                shortDescription: 'Learn Flexbox, Grid, and responsive design techniques.',
+                longDescription: 'Move beyond basic styling. This course covers advanced layout techniques like CSS Grid and Flexbox, plus responsive design principles (Media Queries) for modern web development.',
+                syllabus: ['Flexbox Mastery', 'CSS Grid System', 'Responsive Design', 'Animations & Transitions'],
+                isCompleted: false
+            },
+            {
+                id: 'py-201',
+                title: 'Python for Data Science',
+                shortDescription: 'Introduction to Python libraries like Pandas and NumPy.',
+                longDescription: 'Start your data science journey! Focus on Python’s powerful ecosystem, including the use of NumPy for array manipulation and Pandas for data analysis and cleaning.',
+                syllabus: ['Python Setup', 'NumPy Arrays', 'Pandas DataFrames', 'Basic Data Visualization'],
+                isCompleted: false
+            }
+        ];
+
+        // 2. Optional: User Login/Sign-up Simulation
+        function simulateLogin() {
+            // In a real app, this would be an actual login/API call
+            const username = prompt("Welcome! Please enter your name to start learning:");
+            const display = document.getElementById('username-display');
+            if (username && username.trim()) {
+                // Store in session storage for persistence
+                sessionStorage.setItem('username', username.trim());
+                display.textContent = username.trim();
+            } else {
+                 // Fallback if the user cancels or enters an empty name
+                display.textContent = "Guest";
+            }
+        }
+
+        // 3. Rendering the Course List
+        const courseContainer = document.getElementById('course-container');
+
+        function renderCourses() {
+            courseContainer.innerHTML = ''; // Clear existing cards
+            courses.forEach(course => {
+                const card = document.createElement('div');
+                card.className = 'course-card';
+                card.id = course.id; // Set ID for easy lookups
+                
+                // Add the 'completed' class if the course is marked as such
+                if (course.isCompleted) {
+                    card.classList.add('completed');
+                }
+
+                card.innerHTML = `
+                    <h3>${course.title}</h3>
+                    <p>${course.shortDescription}</p>
+                    <p style="font-style: italic;">Status: ${course.isCompleted ? 'Completed' : 'Pending'}</p>
+                `;
+                
+                // Event listener to open the modal/details
+                card.addEventListener('click', () => showCourseDetails(course.id));
+                courseContainer.appendChild(card);
+            });
+        }
+
+        // 4. Handling Course Details (Modal)
+        const modal = document.getElementById('course-modal');
+        const closeBtn = document.querySelector('.close-btn');
+        const completeBtn = document.getElementById('mark-complete-btn');
+        let currentCourseId = null; // Variable to track the course currently in the modal
+
+        function showCourseDetails(id) {
+            const course = courses.find(c => c.id === id);
+            if (!course) return; // Guard clause
+
+            currentCourseId = id; // Set the current course ID
+
+            // Update Modal Content
+            document.getElementById('modal-title').textContent = course.title;
+            document.getElementById('modal-description').textContent = course.longDescription;
+            document.getElementById('modal-status').textContent = course.isCompleted ? 'Completed' : 'Pending';
+
+            // Update Syllabus List
+            const syllabusUl = document.getElementById('modal-syllabus');
+            syllabusUl.innerHTML = course.syllabus.map(item => `<li>${item}</li>`).join('');
+
+            // Update Completion Button State
+            if (course.isCompleted) {
+                completeBtn.textContent = 'Already Completed 🎉';
+                completeBtn.disabled = true;
+            } else {
+                completeBtn.textContent = 'Mark as Completed';
+                completeBtn.disabled = false;
+            }
+
+            modal.style.display = 'block'; // Show the modal
+        }
+
+        // Close Modal function
+        function closeModal() {
+            modal.style.display = 'none';
+            currentCourseId = null;
+        }
+
+        // 5. Mark Course as "Completed"
+        function markCourseCompleted() {
+            if (!currentCourseId) return;
+
+            const courseIndex = courses.findIndex(c => c.id === currentCourseId);
+            if (courseIndex > -1) {
+                // Update the data model
+                courses[courseIndex].isCompleted = true;
+                
+                // Re-render the list to update the card's appearance
+                renderCourses();
+                
+                // Update the modal status and button
+                document.getElementById('modal-status').textContent = 'Completed';
+                completeBtn.textContent = 'Already Completed 🎉';
+                completeBtn.disabled = true;
+                
+                alert(`Success! "${courses[courseIndex].title}" is now marked as completed.`);
+            }
+        }
+
+        // --- Event Listeners and Initialization ---
+
+        // Close modal when 'x' is clicked
+        closeBtn.addEventListener('click', closeModal);
+
+        // Close modal when clicking outside of it
+        window.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+        
+        // Mark course complete button listener
+        completeBtn.addEventListener('click', markCourseCompleted);
+
+
+        // Initialize the platform
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check for a stored username and simulate login if none exists
+            const storedUsername = sessionStorage.getItem('username');
+            if (storedUsername) {
+                document.getElementById('username-display').textContent = storedUsername;
+            } else {
+                simulateLogin();
+            }
+            renderCourses();
+        });
+    </script>
+</body>
+</html>
